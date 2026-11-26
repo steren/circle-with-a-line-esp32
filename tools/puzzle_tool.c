@@ -405,11 +405,12 @@ static int cmd_shots(const char *dir)
         for (int i = 0; i < level_count; i++) {
             for (int attempt = 0; attempt < 20; attempt++, total++) {
                 game_load_level(i);  // a new puzzle every time
+                const uint32_t solved_before = game_solved_count();
                 const puzzle_t *p = game_puzzle();
                 puzzle_path_t solution;
                 count_solutions(p, 1, &solution);
                 drag_sloppily(p, &solution, wobble);
-                solved += game_is_solved();
+                solved += game_solved_count() != solved_before;
                 tick(false, 0, 0, 120);  // let a wrong answer clear
             }
         }
@@ -464,14 +465,20 @@ static int cmd_shots(const char *dir)
             printf("level %d: lifting the finger should stop the hum\n", i + 1);
             failures++;
         }
+        const uint32_t solved_before = game_solved_count();
+        const uint32_t puzzle_before = game_puzzle_id();
         tick(true, x, y, 2);
         for (int n = solution.length / 2 + 1; n < solution.length; n++) {
             game_node_position(solution.nodes[n], &x, &y);
             tick(true, x, y, 2);
         }
         tick(false, 0, 0, 5);
-        if (!game_is_solved()) {
+        if (game_solved_count() == solved_before) {
             printf("level %d: playing the solution by touch did not solve it\n", i + 1);
+            failures++;
+        }
+        if (game_puzzle_id() == puzzle_before) {
+            printf("level %d: solving should immediately load the next puzzle\n", i + 1);
             failures++;
         }
         if (s_last_sound != GAME_SOUND_SOLVED) {
@@ -481,7 +488,6 @@ static int cmd_shots(const char *dir)
         played++;
         snprintf(name, sizeof(name), "level%02d_solved", i + 1);
         save_screenshot(dir, name);
-        tick(false, 0, 0, 200);  // wait for the next level to load
     }
 
     // Moving the line only redraws part of the screen. Drag out and back, then
@@ -520,9 +526,10 @@ static int cmd_shots(const char *dir)
     memset(no_clues.node_beacon, 0, sizeof(no_clues.node_beacon));
     puzzle_path_t wrong;
     if (count_solutions(&no_clues, 1, &wrong) == 1 && !puzzle_check(&p, &wrong, NULL)) {
+        const uint32_t solved_before = game_solved_count();
         drag(&wrong, wrong.length);
         tick(false, 0, 0, 5);
-        if (game_is_solved()) {
+        if (game_solved_count() != solved_before) {
             printf("a wrong path was accepted\n");
             failures++;
         }

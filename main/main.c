@@ -130,7 +130,7 @@ void app_main(void)
     int brightness = 0;  // starts at 0 so the first puzzle fades in from black
     int logged_level = game_level();
     uint32_t logged_puzzle = game_puzzle_id();
-    bool logged_solved = false;
+    uint32_t logged_solved = game_solved_count();
     bool powered_off = false;
     ESP_LOGI(TAG, "Puzzle %d", logged_level + 1);
 
@@ -182,33 +182,34 @@ void app_main(void)
 
         game_update(&touch, now_ms);
 
+        if (game_solved_count() != logged_solved) {
+            logged_solved = game_solved_count();
+            ESP_LOGI(TAG, "Puzzle %d solved", logged_level + 1);
+        }
+
         // When a new puzzle opens, blank the panel before flushing the new
-        // framebuffer so it gradually fades in from black like a screen turning on.
+        // framebuffer so it gradually lights up from black in sync with the sound.
+        bool new_puzzle = false;
         if (game_puzzle_id() != logged_puzzle) {
+            new_puzzle = true;
             logged_puzzle = game_puzzle_id();
+            brightness = 0;
+            display_set_brightness(0);
+        }
+        display_flush();
+        if (new_puzzle) {
             if (game_level() != logged_level) {
                 logged_level = game_level();
                 save_level(logged_level);
             }
             ESP_LOGI(TAG, "Puzzle %d", logged_level + 1);
-            level_since_ms = now_ms;
-            brightness = 0;
-            display_set_brightness(0);
+            level_since_ms = (uint32_t)(esp_timer_get_time() / 1000);
         }
-        display_flush();
 
-        const uint32_t level_age_ms = now_ms - level_since_ms;
+        const uint32_t level_age_ms = (uint32_t)(esp_timer_get_time() / 1000) - level_since_ms;
         int target_brightness =
             (now_ms - last_active_ms >= IDLE_DIM_MS) ? BRIGHTNESS_DIM : BRIGHTNESS_ACTIVE;
-        const int fade_out = game_screen_fade();
-        if (fade_out < 255) {
-            // Smoothly fade the solved screen down to black before the next puzzle opens.
-            const int out_b = target_brightness * fade_out / 255;
-            if (brightness != out_b) {
-                brightness = out_b;
-                display_set_brightness((uint8_t)brightness);
-            }
-        } else if (level_age_ms < FADE_IN_MS) {
+        if (level_age_ms < FADE_IN_MS) {
             // Quadratic gamma fade-in from 0 to target_brightness over FADE_IN_MS.
             const int fade = (int)((uint64_t)target_brightness * level_age_ms * level_age_ms /
                                    ((uint64_t)FADE_IN_MS * FADE_IN_MS));
@@ -225,12 +226,6 @@ void app_main(void)
                 if (brightness < target_brightness) brightness = target_brightness;
             }
             display_set_brightness((uint8_t)brightness);
-        }
-        if (game_is_solved() != logged_solved) {
-            logged_solved = game_is_solved();
-            if (logged_solved) {
-                ESP_LOGI(TAG, "Puzzle %d solved", logged_level + 1);
-            }
         }
 
         vTaskDelay(pdMS_TO_TICKS(10));

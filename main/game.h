@@ -51,8 +51,7 @@ void game_previous_level(void);
 void game_load_level(int index);
 int game_level(void);
 uint32_t game_puzzle_id(void);
-int game_screen_fade(void);
-bool game_is_solved(void);
+uint32_t game_solved_count(void);
 
 // The puzzle on screen.
 const puzzle_t *game_puzzle(void);
