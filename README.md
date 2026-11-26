@@ -5,6 +5,12 @@ AMOLED touch board), written in plain C on ESP-IDF.
 
 This project is an homage to the panel puzzles of [The Witness](https://store.steampowered.com/app/210970/The_Witness/), one of the best games of all time. All code and assets — procedural puzzle generation, vector graphics, and synthesized audio — have been created from scratch.
 
+| | | |
+| :---: | :---: | :---: |
+| ![Hexagons and gaps mid-trace](screenshots/02_hexagons_gaps.png) | ![Stars and squares mid-trace](screenshots/06_stars_squares.png) | ![5×5 mastery puzzle](screenshots/09_mastery_5x5.png) |
+
+[Watch gameplay video with synthesized audio (`screenshots/gameplay.mp4`)](screenshots/gameplay.mp4) · [More screenshots (`screenshots/`)](screenshots/)
+
 > **Board revision:** the unit on this desk is the **V2** hardware (CO5300 display driver,
 > CST820 touch), even though it was sold as SH8601 + FT3168. Waveshare switched shipments
 > to V2 in 2026. The game detects the revision at boot by probing the touch
@@ -17,6 +23,7 @@ This project is an homage to the panel puzzles of [The Witness](https://store.st
 | [`main/`](main/) | The game |
 | [`tools/`](tools/) | PC tool: tests, puzzle generator and bank, screenshots, sound render |
 | [`components/amoled-board/`](components/amoled-board/) | Board support: display, touch, buttons, audio, drawing |
+| [`screenshots/`](screenshots/) | Screenshots and gameplay video |
 
 The repository root is the ESP-IDF project (`CMakeLists.txt`, `sdkconfig.defaults`). Build
 output goes to `build/` (firmware) and `build-host/` (PC tool, screenshots, sounds).
