@@ -6,7 +6,6 @@
 #include "gfx.h"
 #include "levels.h"
 #include "puzzle.h"
-#include "synth.h"
 
 // ---- Layout: the board fills the screen, with nothing else on it ----
 #define BOARD_CENTER_X (GAME_SCREEN_WIDTH / 2)
@@ -767,10 +766,7 @@ static void follow_finger(int x, int y)
             }
 
             if (target >= cell && limit == cell) {
-                const puzzle_step_t step = puzzle_path_step(p, &g.path, dir);  // reached the next node
-                if (step != STEP_BLOCKED) {
-                    synth_trace_step(g.path.length, step == STEP_BACK);
-                }
+                puzzle_path_step(p, &g.path, dir);  // reached the next node
                 g.tip_offset = 0;
                 continue;
             }
@@ -795,7 +791,6 @@ static void follow_finger(int x, int y)
             if (g.path.length >= 2 && next == g.path.nodes[g.path.length - 2]) {
                 // Backing up along the line: the tip is now in the channel it came from.
                 puzzle_path_step(p, &g.path, dir);
-                synth_trace_step(g.path.length, true);
                 g.tip_dir = (puzzle_dir_t)((dir + 2) % 4);
                 g.tip_offset = cell - 1;
                 moving = true;
@@ -824,12 +819,10 @@ static void on_touch_begin(int x, int y)
         g.tip_offset = 0;
         g.tracing = true;
         draw_board();
-        synth_trace_step(1, false);
         play(GAME_SOUND_TRACE);
     } else if (g.path.length > 1 && is_near(x, y, puzzle_path_head(&g.path))) {
         // Touching the head of an unfinished path picks it up again.
         g.tracing = true;
-        synth_trace_step(g.path.length, false);
         play(GAME_SOUND_TRACE);
     }
 }

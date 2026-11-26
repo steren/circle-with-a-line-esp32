@@ -79,7 +79,7 @@ static int load_saved_level(void)
         nvs_flash_erase();
         err = nvs_flash_init();
     }
-    if (err != ESP_OK || nvs_open("witness", NVS_READWRITE, &s_nvs) != ESP_OK) {
+    if (err != ESP_OK || nvs_open("circle", NVS_READWRITE, &s_nvs) != ESP_OK) {
         return 0;
     }
     s_nvs_open = true;

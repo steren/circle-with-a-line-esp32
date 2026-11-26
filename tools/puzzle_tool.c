@@ -616,10 +616,10 @@ static int cmd_sound(const char *file)
     render(2000, &hum);
     synth_hum_off();
     render(300, &tail);
-    // The hum's own waveform changes by up to about 2000 between samples;
-    // anything well beyond that would be a click.
-    failures += report("hum while drawing", &hum, 3000, 16000, 2500);
-    failures += report("hum fading out after lift", &tail, 100, 16000, 2500);
+    // The tracing hum is intentionally quiet so it stays subtle while drawing;
+    // any large step between consecutive samples would be a click.
+    failures += report("hum while drawing", &hum, 800, 6000, 1500);
+    failures += report("hum fading out after lift", &tail, 100, 6000, 1500);
     if (!synth_is_silent()) {
         printf("the hum should have faded out 300 ms after the finger lifted\n");
         failures++;
@@ -640,7 +640,7 @@ static int cmd_sound(const char *file)
     failures += report("wrong-answer phrase", &failed, 4000, 20000, 6000);
     synth_phrase(GAME_SOUND_LEVEL);
     render(300, &buttons);
-    failures += report("button phrases", &buttons, 4000, 20000, 6000);
+    failures += report("button phrases", &buttons, 1500, 12000, 4000);
 
     // One phrase cutting off another must not click.
     synth_phrase(GAME_SOUND_SOLVED);
