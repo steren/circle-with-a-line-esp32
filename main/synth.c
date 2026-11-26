@@ -150,7 +150,7 @@ static float render_phrase_sample(void)
         const float chord = 0.36f * sinf(s.p2) + 0.32f * sinf(s.p3) + 0.24f * sinf(s.p4);
         const float sheen = 0.24f * sinf(s.p5) + 0.06f * filtered_noise(0.22f);
 
-        out = 0.36f * thump + 0.38f * air_snap + 1.18f * chord_env * chord + 0.56f * sheen_env * sheen;
+        out = 2.6f * (0.36f * thump + 0.38f * air_snap + 1.18f * chord_env * chord + 0.56f * sheen_env * sheen);
         break;
     }
     case GAME_SOUND_FAILED: {
@@ -170,8 +170,8 @@ static float render_phrase_sample(void)
         const float v2 = 0.35f * sinf(s.p2) + 0.45f * sinf(2.0f * s.p2) + 0.20f * sinf(3.0f * s.p2);
         const float grit = filtered_noise(0.24f);
 
-        out = 0.55f * thud_env * (sinf(s.p3) + 0.55f * grit) +
-              0.92f * buzz_env * (0.50f * v1 + 0.38f * v2 + 0.12f * grit);
+        out = 3.2f * (0.55f * thud_env * (sinf(s.p3) + 0.55f * grit) +
+                      0.92f * buzz_env * (0.50f * v1 + 0.38f * v2 + 0.12f * grit));
         break;
     }
     case GAME_SOUND_LEVEL: {
