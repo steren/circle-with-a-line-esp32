@@ -42,14 +42,14 @@ static const theme_rgb_t THEMES[] = {
 #define THEME_COUNT ((int)(sizeof(THEMES) / sizeof(THEMES[0])))
 
 static struct {
-    uint16_t field, tile, track, path, glow, count, exit, beacon;
+    uint16_t field, tile, track, path, glow, solved_glow, count, exit, beacon;
 } T;
 
 #define COLOR_BACKGROUND T.field
 #define COLOR_TRACK T.track                 // the channels the line runs in
 #define COLOR_TILE T.tile                   // the cells between them
 #define COLOR_PATH T.path
-#define COLOR_SOLVED rgb565(150, 255, 170)
+#define COLOR_SOLVED rgb565(255, 255, 255)
 #define COLOR_FAILED rgb565(255, 86, 72)
 #define COLOR_BEACON T.beacon
 #define COLOR_TRIANGLE RGB565(255, 180, 16)
@@ -69,13 +69,16 @@ static uint16_t mix(const uint8_t a[3], const uint8_t b[3], int a_percent)
 
 static void set_theme(int level)
 {
+    static const uint8_t DRAW_LINE[3] = {255, 224, 92};
+    static const uint8_t SOLVED_LINE[3] = {255, 255, 255};
     const theme_rgb_t *t = &THEMES[level % THEME_COUNT];
     T.field = rgb565(t->field[0], t->field[1], t->field[2]);
     T.tile = rgb565(t->tile[0], t->tile[1], t->tile[2]);
     T.track = rgb565(t->track[0], t->track[1], t->track[2]);
-    T.path = rgb565(t->path[0], t->path[1], t->path[2]);
-    T.glow = mix(t->path, t->track, 38);     // halo: the line's light spread into the channel
-    T.count = mix(t->path, t->tile, 80);     // markings: pale, a little tinted
+    T.path = rgb565(DRAW_LINE[0], DRAW_LINE[1], DRAW_LINE[2]);
+    T.glow = mix(DRAW_LINE, t->track, 42);         // warm golden halo while drawing
+    T.solved_glow = mix(SOLVED_LINE, t->track, 60); // bright white halo when solved
+    T.count = mix(t->path, t->tile, 80);           // markings: pale, a little tinted
     T.beacon = mix(t->path, t->field, 62);
 }
 
@@ -425,7 +428,8 @@ static void draw_line_layer(void)
         const int head = puzzle_path_head(&g.path);
         const int tip_x = node_x(head) + DIR_DX[g.tip_dir] * g.tip_offset;
         const int tip_y = node_y(head) + DIR_DY[g.tip_dir] * g.tip_offset;
-        const uint16_t halo = g.state == STATE_PLAYING ? T.glow : COLOR_TRACK;
+        const uint16_t halo =
+            g.state == STATE_SOLVED ? T.solved_glow : g.state == STATE_PLAYING ? T.glow : COLOR_TRACK;
         for (int pass = 0; pass < 2; pass++) {
             const int width = pass == 0 ? g.path_width + 6 : g.path_width;
             const uint16_t color = pass == 0 ? halo : path_color;
