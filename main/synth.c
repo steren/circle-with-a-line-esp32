@@ -202,7 +202,7 @@ static float render_phrase_sample(void)
             glow = glow_env * (lamp + 0.22f * lowpass_noise(0.22f));
         }
 
-        out = 2.45f * (0.44f * thud + 0.34f * ping + 0.44f * spark +
+        out = 1.35f * (0.44f * thud + 0.34f * ping + 0.44f * spark +
                        0.08f * glint + 0.14f * surge + 1.12f * glow);
         break;
     }
@@ -221,8 +221,8 @@ static float render_phrase_sample(void)
         const float v2 = 0.35f * sinf(s.p2) + 0.45f * sinf(2.0f * s.p2) + 0.20f * sinf(3.0f * s.p2);
         const float grit = lowpass_noise(0.24f);
 
-        out = 3.2f * (0.55f * thud_env * (sinf(s.p3) + 0.55f * grit) +
-                      0.92f * buzz_env * (0.50f * v1 + 0.38f * v2 + 0.12f * grit));
+        out = 1.75f * (0.55f * thud_env * (sinf(s.p3) + 0.55f * grit) +
+                       0.92f * buzz_env * (0.50f * v1 + 0.38f * v2 + 0.12f * grit));
         break;
     }
     case GAME_SOUND_LEVEL: {
