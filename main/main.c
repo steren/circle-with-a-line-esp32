@@ -28,7 +28,7 @@ static const char *TAG = "circle";
 #define POWER_ON_MS 1000         // holding either button for 1 s switches the board back on
 #define BRIGHTNESS_ACTIVE 200
 #define BRIGHTNESS_DIM 25
-#define FADE_IN_MS 800           // how long a new puzzle takes to fade in from black
+#define FADE_IN_MS 650           // how long a new puzzle takes to light up from black
 #define IDLE_DIM_MS 30000        // dim the screen after 30 s without touch or button input
 
 _Static_assert(GAME_SCREEN_WIDTH == BOARD_LCD_WIDTH && GAME_SCREEN_HEIGHT == BOARD_LCD_HEIGHT,
@@ -209,7 +209,15 @@ void app_main(void)
         const uint32_t level_age_ms = (uint32_t)(esp_timer_get_time() / 1000) - level_since_ms;
         int target_brightness =
             (now_ms - last_active_ms >= IDLE_DIM_MS) ? BRIGHTNESS_DIM : BRIGHTNESS_ACTIVE;
-        if (level_age_ms < FADE_IN_MS) {
+        const int fade_out = game_screen_fade();
+        if (fade_out < 255) {
+            // Smoothly fade the solved screen down to black before the next puzzle opens.
+            const int out_b = target_brightness * fade_out / 255;
+            if (brightness != out_b) {
+                brightness = out_b;
+                display_set_brightness((uint8_t)brightness);
+            }
+        } else if (level_age_ms < FADE_IN_MS) {
             // Quadratic gamma fade-in from 0 to target_brightness over FADE_IN_MS.
             const int fade = (int)((uint64_t)target_brightness * level_age_ms * level_age_ms /
                                    ((uint64_t)FADE_IN_MS * FADE_IN_MS));

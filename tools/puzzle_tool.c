@@ -477,10 +477,6 @@ static int cmd_shots(const char *dir)
             printf("level %d: playing the solution by touch did not solve it\n", i + 1);
             failures++;
         }
-        if (game_puzzle_id() == puzzle_before) {
-            printf("level %d: solving should immediately load the next puzzle\n", i + 1);
-            failures++;
-        }
         if (s_last_sound != GAME_SOUND_SOLVED) {
             printf("level %d: the last sound should be the solved phrase, not %d\n", i + 1, s_last_sound);
             failures++;
@@ -488,6 +484,11 @@ static int cmd_shots(const char *dir)
         played++;
         snprintf(name, sizeof(name), "level%02d_solved", i + 1);
         save_screenshot(dir, name);
+        tick(false, 0, 0, 100);  // wait for the next level to load
+        if (game_puzzle_id() == puzzle_before) {
+            printf("level %d: solving should load the next puzzle after the solved pause\n", i + 1);
+            failures++;
+        }
     }
 
     // Moving the line only redraws part of the screen. Drag out and back, then

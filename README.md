@@ -53,8 +53,9 @@ The line has to satisfy every clue on the board:
 
 There are 50 levels across 7 chapters, from 2×2 to 5×5 (including 2×3, 3×4, and 4×5 vertical rectangular grids), each new rule introduced gently on a small board before combining with earlier rules. Every
 puzzle is generated afresh each time its level is opened, so it is never the same twice
-(see below). The screen shows only the board. A correct answer immediately lights up the next
-puzzle; a wrong one flashes red and marks the clues it broke.
+(see below). The screen shows only the board. A correct answer extends the line into the exit
+cap and turns it green with the solved sound before lighting up the next puzzle; a wrong one
+flashes red and marks the clues it broke.
 
 | Chapter | Levels | Grid sizes | Rules |
 | --- | --- | --- | --- |

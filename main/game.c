@@ -18,6 +18,8 @@
 
 // ---- Timing ----
 #define RELEASE_POLLS 3  // updates without a touch before the finger counts as lifted
+#define SOLVED_PAUSE_MS 700
+#define SOLVED_FADE_OUT_MS 250
 #define FAILED_PAUSE_MS 1050
 #define FAILED_BLINK_MS 150
 
@@ -47,6 +49,7 @@ static struct {
 #define COLOR_TRACK T.track                 // the channels the line runs in
 #define COLOR_TILE T.tile                   // the cells between them
 #define COLOR_PATH T.path
+#define COLOR_SOLVED rgb565(150, 255, 170)
 #define COLOR_FAILED rgb565(255, 86, 72)
 #define COLOR_BEACON T.beacon
 #define COLOR_TRIANGLE RGB565(255, 180, 16)
@@ -92,7 +95,7 @@ static const uint16_t GEM_COLORS[PUZZLE_GEM_COLORS] = {
     RGB565(72, 218, 255),   // cyan
 };
 
-typedef enum { STATE_PLAYING, STATE_FAILED } state_t;
+typedef enum { STATE_PLAYING, STATE_SOLVED, STATE_FAILED } state_t;
 
 static struct {
     uint32_t seed;          // random state for generating puzzles
@@ -411,7 +414,8 @@ static void draw_missed_beacon(int x, int y)
 static void draw_line_layer(void)
 {
     const bool failed = (g.state == STATE_FAILED) && g.blink_on;
-    const uint16_t path_color = failed ? COLOR_FAILED : COLOR_PATH;
+    const uint16_t path_color =
+        g.state == STATE_SOLVED ? COLOR_SOLVED : failed ? COLOR_FAILED : COLOR_PATH;
 
     const bool started = g.tracing || g.path.length > 1;
     const int start = g.path.nodes[0];
@@ -687,6 +691,21 @@ uint32_t game_puzzle_id(void)
     return g.puzzle_id;
 }
 
+int game_screen_fade(void)
+{
+    if (g.state == STATE_SOLVED) {
+        const uint32_t elapsed = g.now_ms - g.state_since_ms;
+        const uint32_t fade_start = SOLVED_PAUSE_MS - SOLVED_FADE_OUT_MS;
+        if (elapsed >= SOLVED_PAUSE_MS) {
+            return 0;
+        }
+        if (elapsed > fade_start) {
+            return (int)(255 * (SOLVED_PAUSE_MS - elapsed) / SOLVED_FADE_OUT_MS);
+        }
+    }
+    return 255;
+}
+
 uint32_t game_solved_count(void)
 {
     return g.solved_count;
@@ -830,12 +849,9 @@ static void on_touch_end(void)
     const bool solved = puzzle_check(&g.puzzle, &g.path, &g.result);
     if (solved) {
         g.solved_count++;
-        game_load_level(g.level < level_count - 1 ? g.level + 1 : g.level);
-        play(GAME_SOUND_SOLVED);
-    } else {
-        set_state(STATE_FAILED);
-        play(GAME_SOUND_FAILED);
     }
+    set_state(solved ? STATE_SOLVED : STATE_FAILED);
+    play(solved ? GAME_SOUND_SOLVED : GAME_SOUND_FAILED);
 }
 
 void game_update(const game_touch_t *touch, uint32_t now_ms)
@@ -863,7 +879,9 @@ void game_update(const game_touch_t *touch, uint32_t now_ms)
     }
 
     const uint32_t elapsed = now_ms - g.state_since_ms;
-    if (g.state == STATE_FAILED) {
+    if (g.state == STATE_SOLVED && elapsed >= SOLVED_PAUSE_MS) {
+        game_load_level(g.level < level_count - 1 ? g.level + 1 : g.level);
+    } else if (g.state == STATE_FAILED) {
         if (elapsed >= FAILED_PAUSE_MS) {
             clear_line();
         } else {
