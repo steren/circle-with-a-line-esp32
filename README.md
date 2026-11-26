@@ -7,9 +7,15 @@ This project is an homage to the panel puzzles of [The Witness](https://store.st
 
 | | | |
 | :---: | :---: | :---: |
-| ![Hexagons and gaps mid-trace](screenshots/02_hexagons_gaps.png) | ![Stars and squares mid-trace](screenshots/06_stars_squares.png) | ![5×5 mastery puzzle](screenshots/09_mastery_5x5.png) |
+| ![Hexagons and gaps mid-trace](screenshots/02_hexagons_gaps.png) | ![Solved 3×4 portrait puzzle](screenshots/05_triangles_squares.png) | ![5×5 mastery puzzle](screenshots/09_mastery_5x5.png) |
 
-[Watch gameplay video with synthesized audio (`screenshots/gameplay.mp4`)](screenshots/gameplay.mp4) · [More screenshots (`screenshots/`)](screenshots/)
+<p align="center">
+  <a href="screenshots/gameplay.mp4">
+    <img src="screenshots/gameplay.gif" alt="Gameplay demo" width="280">
+  </a>
+</p>
+
+[Gameplay video with synthesized audio (`screenshots/gameplay.mp4`)](screenshots/gameplay.mp4) · [More screenshots (`screenshots/`)](screenshots/)
 
 > **Board revision:** the unit on this desk is the **V2** hardware (CO5300 display driver,
 > CST820 touch), even though it was sold as SH8601 + FT3168. Waveshare switched shipments
