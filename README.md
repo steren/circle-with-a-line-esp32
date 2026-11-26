@@ -1,7 +1,7 @@
 # Circle with a line puzzle ESP32
 
 A line-drawing puzzle game for the **Waveshare ESP32-S3-Touch-AMOLED-1.8** (1.8" 368×448
-AMOLED touch board, no battery), written in plain C on ESP-IDF.
+AMOLED touch board), written in plain C on ESP-IDF.
 
 This project is an homage to the panel puzzles of [The Witness](https://store.steampowered.com/app/210970/The_Witness/), one of the best games of all time. All code and assets — procedural puzzle generation, vector graphics, and synthesized audio — have been created from scratch.
 
@@ -44,10 +44,20 @@ The line has to satisfy every clue on the board:
 | Polyomino | gold Tetris shape on a tile | its area must be tiled by the shapes inside it, without rotation |
 | Negator | white 3-pronged Y on a tile | cancels one broken symbol in its area (fails if nothing in its area is broken) |
 
-There are 50 levels, from 2×2 to 5×5 (including 2×3, 3×4, and 4×5 vertical rectangular grids), each new rule introduced gently on a small board before combining with earlier rules. Every
+There are 50 levels across 7 chapters, from 2×2 to 5×5 (including 2×3, 3×4, and 4×5 vertical rectangular grids), each new rule introduced gently on a small board before combining with earlier rules. Every
 puzzle is generated afresh each time its level is opened, so it is never the same twice
 (see below). The screen shows only the board. A correct answer turns the line green and moves on to the next
 puzzle; a wrong one flashes red and marks the clues it broke.
+
+| Chapter | Levels | Grid sizes | Rules |
+| --- | --- | --- | --- |
+| 1. Lines, Gaps & Hexagons | 1–7 | 2×2 → 2×3 → 3×3 | basic line, gaps, hexagons |
+| 2. Rounded Squares | 8–14 | 2×2 → 2×3 → 3×3 → 3×4 → 4×4 | colour separation, then combined with gaps & hexagons |
+| 3. Triangles | 15–22 | 2×2 → 2×3 → 3×3 → 3×4 → 4×4 | edge counts (1–3), then combined with earlier rules |
+| 4. Stars | 23–30 | 2×2 → 2×3 → 3×3 → 4×4 | colour pairing, then combined with hexagons, gaps, squares & triangles |
+| 5. Polyominoes | 31–38 | 2×2 → 2×3 → 3×3 → 4×4 | area tiling, then combined with gaps, hexagons, squares & triangles |
+| 6. Negators | 39–44 | 2×2 → 2×3 → 3×3 → 3×4 | rule cancellation combined with triangles, squares & stars |
+| 7. Mastery & Combinations | 45–50 | 4×4 → 4×5 → 5×5 | multi-rule boards culminating in all rules combined on level 50 |
 
 | Button | Action |
 | --- | --- |
