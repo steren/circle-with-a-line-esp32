@@ -105,6 +105,7 @@ static struct {
     uint32_t puzzle_id;     // increments each time a puzzle is loaded
     uint32_t solved_count;  // increments each time a puzzle is solved
     int level;
+    int max_level;          // highest unlocked level (cannot skip ahead past it)
     puzzle_t puzzle;
     puzzle_path_t path;
     puzzle_result_t result;  // valid in STATE_FAILED
@@ -686,6 +687,7 @@ void game_init(uint32_t seed)
     }
     g.finger_down = false;
     g.released_polls = RELEASE_POLLS;
+    g.max_level = 0;
     game_load_level(0);
 }
 
@@ -702,6 +704,18 @@ void game_set_puzzle_source(game_puzzle_source_t source)
 int game_level(void)
 {
     return g.level;
+}
+
+int game_max_level(void)
+{
+    return g.max_level;
+}
+
+void game_set_max_level(int index)
+{
+    if (index < 0) index = 0;
+    if (index >= level_count) index = level_count - 1;
+    g.max_level = index;
 }
 
 uint32_t game_puzzle_id(void)
@@ -736,7 +750,7 @@ const puzzle_t *game_puzzle(void)
 
 void game_next_level(void)
 {
-    if (g.level < level_count - 1) {
+    if (g.level < g.max_level) {
         game_load_level(g.level + 1);
         play(GAME_SOUND_LEVEL);
     }
@@ -872,6 +886,9 @@ static void on_touch_end(void)
     const bool solved = puzzle_check(&g.puzzle, &g.path, &g.result);
     if (solved) {
         g.solved_count++;
+        if (g.level + 1 > g.max_level && g.level + 1 < level_count) {
+            g.max_level = g.level + 1;
+        }
     }
     set_state(solved ? STATE_SOLVED : STATE_FAILED);
     play(solved ? GAME_SOUND_SOLVED : GAME_SOUND_FAILED);

@@ -50,6 +50,8 @@ void game_previous_level(void);
 
 void game_load_level(int index);
 int game_level(void);
+int game_max_level(void);
+void game_set_max_level(int index);
 uint32_t game_puzzle_id(void);
 int game_screen_fade(void);
 uint32_t game_solved_count(void);

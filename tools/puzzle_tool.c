@@ -571,20 +571,25 @@ static int cmd_shots(const char *dir)
         failures++;
     }
 
-    // Buttons: stepping between puzzles stops at both ends, and reset clears the line.
+    // Buttons: stepping stops at puzzle 1 and at the highest unlocked puzzle.
+    game_set_max_level(0);
     game_load_level(0);
     game_previous_level();
+    game_next_level();
     if (game_level() != 0 || s_sounds[GAME_SOUND_LEVEL] != 0) {
-        printf("previous on the first puzzle should do nothing\n");
+        printf("previous on puzzle 1 or next before solving should do nothing\n");
         failures++;
     }
+    game_set_max_level(2);
     game_next_level();
     game_next_level();
+    game_next_level();  // blocked: puzzle 3 has not been solved yet
     game_previous_level();
     if (game_level() != 1 || s_sounds[GAME_SOUND_LEVEL] != 3) {
-        printf("next, next, previous should land on puzzle 2 with three sounds\n");
+        printf("next, next, blocked-next, previous should land on puzzle 2 with three sounds\n");
         failures++;
     }
+    game_set_max_level(level_count - 1);
     game_load_level(level_count - 1);
     game_next_level();
     if (game_level() != level_count - 1) {

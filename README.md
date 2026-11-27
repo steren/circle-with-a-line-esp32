@@ -75,7 +75,7 @@ flashes red and marks the clues it broke.
 
 | Button | Action |
 | --- | --- |
-| BOOT, short press | next puzzle |
+| BOOT, short press | next unlocked puzzle |
 | PWR, short press | previous puzzle |
 | either, held for 3 s | power off |
 | either, held for 1 s (while off) | power on |

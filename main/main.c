@@ -1,7 +1,7 @@
 // Circle with a Line on the Waveshare ESP32-S3-Touch-AMOLED-1.8: connects the game to
 // the board's touch controller, display, side buttons and speaker.
 //
-// Buttons:  BOOT, short press        next puzzle
+// Buttons:  BOOT, short press        next unlocked puzzle
 //           PWR, short press         previous puzzle
 //           either, held for 3 s     power off
 //           either, held for 1 s     power on (while off)
@@ -68,28 +68,35 @@ static bool poll_button_short(button_state_t *b, uint32_t now_ms)
 static nvs_handle_t s_nvs;
 static bool s_nvs_open;
 
-static int load_saved_level(void)
+static void load_saved_progress(int *level, int *max_level)
 {
+    *level = 0;
+    *max_level = 0;
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         nvs_flash_erase();
         err = nvs_flash_init();
     }
     if (err != ESP_OK || nvs_open("circle", NVS_READWRITE, &s_nvs) != ESP_OK) {
-        return 0;
+        return;
     }
     s_nvs_open = true;
-    int32_t saved = 0;
+    int32_t saved = 0, saved_max = 0;
     if (nvs_get_i32(s_nvs, "level", &saved) == ESP_OK && saved >= 0 && saved < level_count) {
-        return (int)saved;
+        *level = (int)saved;
     }
-    return 0;
+    if (nvs_get_i32(s_nvs, "max_level", &saved_max) == ESP_OK && saved_max >= *level && saved_max < level_count) {
+        *max_level = (int)saved_max;
+    } else {
+        *max_level = *level;
+    }
 }
 
-static void save_level(int level)
+static void save_progress(int level, int max_level)
 {
     if (s_nvs_open) {
         nvs_set_i32(s_nvs, "level", level);
+        nvs_set_i32(s_nvs, "max_level", max_level);
         nvs_commit(s_nvs);
     }
 }
@@ -107,9 +114,11 @@ void app_main(void)
     sound_init();
     puzzle_cache_start();
     game_set_puzzle_source(puzzle_cache_take);
-    const int initial_level = load_saved_level();
+    int initial_level = 0, initial_max_level = 0;
+    load_saved_progress(&initial_level, &initial_max_level);
     const int64_t begin = esp_timer_get_time();
     game_init(esp_random());
+    game_set_max_level(initial_max_level);
     if (initial_level > 0) {
         game_load_level(initial_level);
     }
@@ -128,10 +137,11 @@ void app_main(void)
     uint32_t level_since_ms = last_active_ms;
     int brightness = 0;  // starts at 0 so the first puzzle fades in from black
     int logged_level = game_level();
+    int logged_max_level = game_max_level();
     uint32_t logged_puzzle = game_puzzle_id();
     uint32_t logged_solved = game_solved_count();
     bool powered_off = false;
-    ESP_LOGI(TAG, "Puzzle %d", logged_level + 1);
+    ESP_LOGI(TAG, "Puzzle %d (unlocked up to %d)", logged_level + 1, logged_max_level + 1);
 
     while (true) {
         const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
@@ -152,8 +162,11 @@ void app_main(void)
                 reset_sent = true;
                 ESP_LOGI(TAG, "BOOT + PWR held for %lu s: reset progress to puzzle 1",
                          (unsigned long)(RESET_HOLD_MS / 1000));
+                game_set_max_level(0);
                 game_load_level(0);
-                save_level(0);
+                logged_level = 0;
+                logged_max_level = 0;
+                save_progress(0, 0);
                 sound_play(GAME_SOUND_SOLVED);
                 last_active_ms = now_ms;
             }
@@ -213,6 +226,10 @@ void app_main(void)
         if (game_solved_count() != logged_solved) {
             logged_solved = game_solved_count();
             ESP_LOGI(TAG, "Puzzle %d solved", logged_level + 1);
+            if (game_max_level() != logged_max_level) {
+                logged_max_level = game_max_level();
+                save_progress(logged_level, logged_max_level);
+            }
         }
 
         // When a new puzzle opens, blank the panel before flushing the new
@@ -226,9 +243,10 @@ void app_main(void)
         }
         display_flush();
         if (new_puzzle) {
-            if (game_level() != logged_level) {
+            if (game_level() != logged_level || game_max_level() != logged_max_level) {
                 logged_level = game_level();
-                save_level(logged_level);
+                logged_max_level = game_max_level();
+                save_progress(logged_level, logged_max_level);
             }
             ESP_LOGI(TAG, "Puzzle %d", logged_level + 1);
             level_since_ms = (uint32_t)(esp_timer_get_time() / 1000);
