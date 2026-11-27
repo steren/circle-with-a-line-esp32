@@ -79,6 +79,7 @@ flashes red and marks the clues it broke.
 | PWR, short press | previous puzzle |
 | either, held for 3 s | power off |
 | either, held for 1 s (while off) | power on |
+| both, held for 3 s | reset progress to puzzle 1 |
 
 Sound comes from the board's speaker. While your finger is drawing, a steady hum plays,
 and it fades out when you lift your finger. Solving, a wrong answer and the buttons each have a short

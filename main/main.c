@@ -5,6 +5,7 @@
 //           PWR, short press         previous puzzle
 //           either, held for 3 s     power off
 //           either, held for 1 s     power on (while off)
+//           both, held for 3 s       reset progress to puzzle 1
 
 #include "audio.h"
 #include "board.h"
@@ -26,6 +27,7 @@ static const char *TAG = "circle";
 #define CO5300_COLUMN_OFFSET 16  // the V2 panel starts 16 columns into the controller's memory
 #define POWER_OFF_MS 3000        // holding either button for 3 s switches the board off
 #define POWER_ON_MS 1000         // holding either button for 1 s switches the board back on
+#define RESET_HOLD_MS 3000       // holding both buttons together for 3 s resets to puzzle 1
 #define BRIGHTNESS_ACTIVE 200
 #define BRIGHTNESS_DIM 25
 #define FADE_IN_MS 650           // how long a new puzzle takes to light up from black
@@ -34,25 +36,22 @@ static const char *TAG = "circle";
 _Static_assert(GAME_SCREEN_WIDTH == BOARD_LCD_WIDTH && GAME_SCREEN_HEIGHT == BOARD_LCD_HEIGHT,
                "the game is laid out for this board's screen");
 
-typedef enum { PRESS_NONE, PRESS_SHORT, PRESS_LONG } press_t;
-
 typedef struct {
     board_button_t button;
     bool down;       // debounced state
     bool last_read;  // previous raw reading
-    bool long_sent;  // the long press has already been reported for this hold
+    bool long_sent;  // a hold or combo already consumed this press
     uint32_t down_since_ms;
 } button_state_t;
 
-// Reports a short press when the button is released, or a long press as soon
-// as it has been held for hold_ms.
-static press_t poll_button(button_state_t *b, uint32_t now_ms, uint32_t hold_ms)
+// Updates a button's debounced state; returns true on a short-press release.
+static bool poll_button_short(button_state_t *b, uint32_t now_ms)
 {
     const bool read = board_button_pressed(b->button);
     const bool stable = (read == b->last_read);  // two equal readings in a row
     b->last_read = read;
     if (!stable) {
-        return PRESS_NONE;
+        return false;
     }
 
     if (read && !b->down) {
@@ -61,12 +60,9 @@ static press_t poll_button(button_state_t *b, uint32_t now_ms, uint32_t hold_ms)
         b->down_since_ms = now_ms;
     } else if (!read && b->down) {
         b->down = false;
-        return b->long_sent ? PRESS_NONE : PRESS_SHORT;
-    } else if (b->down && !b->long_sent && now_ms - b->down_since_ms >= hold_ms) {
-        b->long_sent = true;
-        return PRESS_LONG;
+        return !b->long_sent;
     }
-    return PRESS_NONE;
+    return false;
 }
 
 static nvs_handle_t s_nvs;
@@ -126,6 +122,8 @@ void app_main(void)
     sound_play(GAME_SOUND_SOLVED);
 
     button_state_t boot = {.button = BOARD_BUTTON_BOOT}, pwr = {.button = BOARD_BUTTON_PWR};
+    bool both_down = false, reset_sent = false;
+    uint32_t both_since_ms = 0;
     uint32_t last_active_ms = (uint32_t)(esp_timer_get_time() / 1000);
     uint32_t level_since_ms = last_active_ms;
     int brightness = 0;  // starts at 0 so the first puzzle fades in from black
@@ -138,12 +136,40 @@ void app_main(void)
     while (true) {
         const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
 
+        const bool boot_short = poll_button_short(&boot, now_ms);
+        const bool pwr_short = poll_button_short(&pwr, now_ms);
+
+        // Holding both buttons together for 3 s resets progress back to puzzle 1
+        // without triggering single-button power-off or short presses on release.
+        if (boot.down && pwr.down) {
+            if (!both_down) {
+                both_down = true;
+                both_since_ms = now_ms;
+                boot.long_sent = true;
+                pwr.long_sent = true;
+            }
+            if (!powered_off && !reset_sent && now_ms - both_since_ms >= RESET_HOLD_MS) {
+                reset_sent = true;
+                ESP_LOGI(TAG, "BOOT + PWR held for %lu s: reset progress to puzzle 1",
+                         (unsigned long)(RESET_HOLD_MS / 1000));
+                game_load_level(0);
+                save_level(0);
+                sound_play(GAME_SOUND_SOLVED);
+                last_active_ms = now_ms;
+            }
+        } else if (!boot.down && !pwr.down) {
+            both_down = false;
+            reset_sent = false;
+        }
+
         const uint32_t hold_ms = powered_off ? POWER_ON_MS : POWER_OFF_MS;
-        const press_t boot_press = poll_button(&boot, now_ms, hold_ms),
-                      pwr_press = poll_button(&pwr, now_ms, hold_ms);
-        if (boot_press == PRESS_LONG || pwr_press == PRESS_LONG) {
+        const bool boot_long = !both_down && boot.down && !boot.long_sent && now_ms - boot.down_since_ms >= hold_ms;
+        const bool pwr_long = !both_down && pwr.down && !pwr.long_sent && now_ms - pwr.down_since_ms >= hold_ms;
+        if (boot_long || pwr_long) {
+            if (boot_long) boot.long_sent = true;
+            if (pwr_long) pwr.long_sent = true;
             powered_off = !powered_off;
-            ESP_LOGI(TAG, "%s held for %lu s: power %s", boot_press == PRESS_LONG ? "BOOT" : "PWR",
+            ESP_LOGI(TAG, "%s held for %lu s: power %s", boot_long ? "BOOT" : "PWR",
                      (unsigned long)(hold_ms / 1000), powered_off ? "off" : "on");
             if (powered_off) {
                 sound_play(GAME_SOUND_LIFT);
@@ -168,17 +194,17 @@ void app_main(void)
             continue;
         }
 
-        if (boot_press == PRESS_SHORT) {
+        if (boot_short) {
             ESP_LOGI(TAG, "BOOT pressed: next puzzle");
             game_next_level();
-        } else if (pwr_press == PRESS_SHORT) {
+        } else if (pwr_short) {
             ESP_LOGI(TAG, "PWR pressed: previous puzzle");
             game_previous_level();
         }
 
         game_touch_t touch = {0};
         touch.pressed = board_touch_read(&touch.x, &touch.y);
-        if (touch.pressed || boot.down || pwr.down || boot_press != PRESS_NONE || pwr_press != PRESS_NONE) {
+        if (touch.pressed || boot.down || pwr.down || boot_short || pwr_short) {
             last_active_ms = now_ms;
         }
 
