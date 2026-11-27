@@ -123,6 +123,7 @@ void app_main(void)
     ESP_LOGI(TAG, "First screen: drawn in %lld ms, sent to the panel in %lld ms", (drawn - begin) / 1000,
              (esp_timer_get_time() - drawn) / 1000);
     display_set_brightness(0);
+    sound_play(GAME_SOUND_SOLVED);
 
     button_state_t boot = {.button = BOARD_BUTTON_BOOT}, pwr = {.button = BOARD_BUTTON_PWR};
     uint32_t last_active_ms = (uint32_t)(esp_timer_get_time() / 1000);
@@ -152,9 +153,10 @@ void app_main(void)
             } else {
                 display_set_power(true);
                 audio_set_power(true);
-                sound_play(GAME_SOUND_LEVEL);
+                vTaskDelay(pdMS_TO_TICKS(20));  // let the speaker amp settle before the startup sound
+                sound_play(GAME_SOUND_SOLVED);
                 last_active_ms = now_ms;
-                level_since_ms = now_ms;
+                level_since_ms = (uint32_t)(esp_timer_get_time() / 1000);
                 brightness = 0;
             }
             vTaskDelay(pdMS_TO_TICKS(10));

@@ -57,5 +57,6 @@ uint32_t game_solved_count(void);
 // The puzzle on screen.
 const puzzle_t *game_puzzle(void);
 
-// Screen position of a puzzle node in the current level.
+// Screen position of a puzzle node, and of an exit's rounded cap tip.
 void game_node_position(int node, int *x, int *y);
+void game_exit_position(int exit_node, int *x, int *y);

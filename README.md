@@ -41,8 +41,8 @@ colour, like a backlit acrylic or electroluminescent panel, softly darkening tow
 edges of the screen. The board is a grid of tiles separated by deep channels of the same
 hue. Drag a line along the channels from the start (a large solid circle)
 to the exit (a short rounded cap sticking out past the border) without crossing your own line. The tip of the line slides with
-your finger, rounds corners you cut, and backs up when you retrace it. Lifting your finger at the exit
-submits the answer (the line runs into the cap); lifting it anywhere else leaves the line in place so you can pick it
+your finger, rounds corners you cut, and backs up when you retrace it. Dragging the line into the exit cap and lifting your finger
+submits the answer; lifting it anywhere else leaves the line in place so you can pick it
 up again from its head. Touching the start circle starts over.
 
 The line has to satisfy every clue on the board:

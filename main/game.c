@@ -182,6 +182,16 @@ static void cap_end(int exit, int *x, int *y)
     *y = node_y(exit) + DIR_DY[dir] * cap_length();
 }
 
+void game_exit_position(int exit_node, int *x, int *y)
+{
+    cap_end(exit_node, x, y);
+}
+
+static bool is_exit_cap(int from, puzzle_dir_t dir)
+{
+    return g.puzzle.is_exit[from] && puzzle_exit_dir(&g.puzzle, from) == dir;
+}
+
 // True once an answer has been submitted: the line then runs into the cap.
 static bool line_in_cap(void)
 {
@@ -195,9 +205,13 @@ static bool is_near(int x, int y, int node)
 }
 
 // How many pixels the tip may travel from node `from` in direction `dir`:
-// a whole cell if the next node can be reached, less if something is in the way.
+// a whole cell if the next node can be reached, cap_length() into an exit cap,
+// or less if something is in the way.
 static int travel_limit(int from, puzzle_dir_t dir)
 {
+    if (is_exit_cap(from, dir)) {
+        return cap_length();
+    }
     const puzzle_t *p = &g.puzzle;
     const int row = puzzle_node_row(p, from) + DIR_DY[dir], col = puzzle_node_col(p, from) + DIR_DX[dir];
     if (row < 0 || col < 0 || row > p->rows || col > p->cols) {
@@ -758,7 +772,7 @@ static void follow_finger(int x, int y)
             // A finger that has left the channel sideways is cutting a corner.
             // Jump to the nearer end, if the line can turn that way from there.
             const int across = dir == DIR_UP || dir == DIR_DOWN ? dx : dy;
-            if (abs(across) > cell / 2) {
+            if (!is_exit_cap(head, dir) && abs(across) > cell / 2) {
                 const puzzle_dir_t turn =
                     dir == DIR_UP || dir == DIR_DOWN ? (dx > 0 ? DIR_RIGHT : DIR_LEFT) : (dy > 0 ? DIR_DOWN : DIR_UP);
                 if (2 * along >= cell) {
@@ -839,13 +853,18 @@ static void on_touch_end(void)
     }
     g.tracing = false;
 
-    // Settle the tip on a node: the next one if it is more than halfway there.
-    if (2 * g.tip_offset >= g.cell_size && travel_limit(puzzle_path_head(&g.path), g.tip_dir) == g.cell_size) {
+    // Bringing the tip into an exit cap submits the answer; otherwise settle
+    // the tip on the nearest grid node and leave the unfinished line in place.
+    const int head = puzzle_path_head(&g.path);
+    bool in_cap = false;
+    if (g.tip_offset > 0 && is_exit_cap(head, g.tip_dir)) {
+        in_cap = 2 * g.tip_offset >= cap_length();
+    } else if (2 * g.tip_offset >= g.cell_size && travel_limit(head, g.tip_dir) == g.cell_size) {
         puzzle_path_step(&g.puzzle, &g.path, g.tip_dir);
     }
     g.tip_offset = 0;
 
-    if (!g.puzzle.is_exit[puzzle_path_head(&g.path)]) {
+    if (!in_cap) {
         draw_board();  // leave the unfinished path in place
         play(GAME_SOUND_LIFT);
         return;

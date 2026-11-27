@@ -386,9 +386,15 @@ static void drag_sloppily(const puzzle_t *p, const puzzle_path_t *path, int wobb
         x = next_x;
         y = next_y;
     }
-    // Finish squarely on the exit.
-    game_node_position(path->nodes[path->length - 1], &x, &y);
+    // Finish cleanly through the exit node and into the exit cap.
+    const int exit_node = path->nodes[path->length - 1];
+    game_node_position(exit_node, &x, &y);
     tick(true, x, y, 2);
+    int ex, ey;
+    game_exit_position(exit_node, &ex, &ey);
+    for (int t = 1; t <= 3; t++) {
+        tick(true, x + (ex - x) * t / 3, y + (ey - y) * t / 3, 1);
+    }
     tick(false, 0, 0, 5);
 }
 
@@ -472,6 +478,8 @@ static int cmd_shots(const char *dir)
             game_node_position(solution.nodes[n], &x, &y);
             tick(true, x, y, 2);
         }
+        game_exit_position(solution.nodes[solution.length - 1], &x, &y);
+        tick(true, x, y, 2);
         tick(false, 0, 0, 5);
         if (game_solved_count() == solved_before) {
             printf("level %d: playing the solution by touch did not solve it\n", i + 1);
@@ -519,6 +527,23 @@ static int cmd_shots(const char *dir)
         s_sounds[GAME_SOUND_TRACE]--;
     }
 
+    // Stopping at the exit's border node without dragging into the exit cap must
+    // leave the line unfinished rather than submitting.
+    {
+        game_load_level(0);
+        puzzle_path_t solution;
+        count_solutions(game_puzzle(), 1, &solution);
+        const uint32_t solved_before = game_solved_count();
+        drag(&solution, solution.length);
+        tick(false, 0, 0, 5);
+        if (game_solved_count() != solved_before || s_last_sound != GAME_SOUND_LIFT) {
+            printf("stopping before the exit cap should not submit the puzzle\n");
+            failures++;
+        }
+        s_sounds[GAME_SOUND_LIFT]--;
+        s_sounds[GAME_SOUND_TRACE]--;
+    }
+
     // A wrong answer: on the last level, find a path to the exit that breaks the rules.
     game_load_level(level_count - 1);
     const puzzle_t p = *game_puzzle();
@@ -529,6 +554,9 @@ static int cmd_shots(const char *dir)
     if (count_solutions(&no_clues, 1, &wrong) == 1 && !puzzle_check(&p, &wrong, NULL)) {
         const uint32_t solved_before = game_solved_count();
         drag(&wrong, wrong.length);
+        int ex, ey;
+        game_exit_position(wrong.nodes[wrong.length - 1], &ex, &ey);
+        tick(true, ex, ey, 2);
         tick(false, 0, 0, 5);
         if (game_solved_count() != solved_before) {
             printf("a wrong path was accepted\n");
